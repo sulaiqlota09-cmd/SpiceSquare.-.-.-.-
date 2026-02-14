@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spice Square</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{margin:0;font-family:Arial;background:#111;color:#fff}
+header{text-align:center;padding:15px;border-bottom:2px solid orange}
+h1{color:orange;margin:0}
+.container{padding:15px}
+.section{margin-top:25px}
+.item{
+display:flex;
+flex-direction:column;
+align-items:center;
+text-align:center;
+margin:12px 0;
+background:#222;
+padding:10px;
+border-radius:8px
+}
+
+/* BLUR FIX */
+.item img{
+width:100%;
+max-width:250px;
+height:auto;
+border-radius:8px;
+margin-bottom:8px
+}
+
+.item span{margin:2px 0}
+button{background:orange;border:none;padding:6px 12px;cursor:pointer;margin-top:5px}
+#cart{background:#222;padding:15px;margin-top:20px;border-radius:8px}
+.toast{
+position:fixed;bottom:20px;left:50%;
+transform:translateX(-50%);
+background:#333;padding:10px 20px;
+border-radius:20px;display:none
+}
+input{width:100%;padding:8px;margin:6px 0}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>SPICE SQUARE</h1>
+<p>Taste That Brings You Back</p>
+<p>📍 Aman Nagar Chowkdi, Char Rasta, Bhuj-Kutch</p>
+<p>📞 87803 43199</p>
+</header>
+
+<div class="container">
+
+<div id="menu"></div>
+
+<div id="cart">
+<h3>Your Order</h3>
+<div id="items"></div>
+<p id="summary"></p>
+
+<input id="custName" placeholder="Your Name">
+<input id="custPhone" placeholder="Your Phone Number">
+
+<button onclick="getLocation()">Allow Location</button>
+<button id="placeBtn" class="hidden" onclick="placeOrder()">Place Order</button>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+const whatsappNumber="918780343199";
+const resLat=23.2420,resLng=69.6669;
+
+const menuData={
+"NON-VEG PIZZA":{
+"Chicken Pizza": {price:150,img:"https://i.postimg.cc/mr0Zvf1h/IMG-20260207-194652361-AE.jpg"},
+"Chicken Garlic Pizza": {price:200,img:"https://i.postimg.cc/mr0Zvf1h/IMG-20260207-194652361-AE.jpg"},
+"Chicken Tandoori Pizza": {price:220,img:"https://i.postimg.cc/mr0Zvf1h/IMG-20260207-194652361-AE.jpg"},
+"Chicken Makhani Pizza": {price:250,img:"https://i.postimg.cc/mr0Zvf1h/IMG-20260207-194652361-AE.jpg"},
+"Chicken Cheese Blast Pizza": {price:260,img:"https://i.postimg.cc/hGhfF1yW/Screenshot-20260213-202056-Files-by-Google.png"},
+"Chicken Burger Pizza": {price:270}
+},
+"VEG PIZZA":{
+"Margherita Pizza": {price:90,img:"https://i.postimg.cc/3whDPvsn/IMG-20260213-202941569.jpg"},
+"Italian Pizza": {price:120,img:"https://i.postimg.cc/ZnPqP7R3/IMG-20260207-222433046-AE.jpg"},
+"Garlic Pizza": {price:130,img:"https://i.postimg.cc/ZnPqP7R3/IMG-20260207-222433046-AE.jpg"},
+"Paneer Tikka Pizza": {price:160,img:"https://i.postimg.cc/k5hRDpV0/IMG-20260208-201701444-AE.jpg"},
+"Paneer Punjabi Pizza": {price:180,img:"https://i.postimg.cc/k5hRDpV0/IMG-20260208-201701444-AE.jpg"}
+},
+"BURGER":{
+"Chicken Burger": {price:120,img:"https://i.postimg.cc/vBqMLJ75/Screenshot-20260214-104858-Files-by-Google.png"},
+"Chicken Tandoori Burger": {price:140,img:"https://i.postimg.cc/vBqMLJ75/Screenshot-20260214-104858-Files-by-Google.png"},
+"Chicken Makhani Burger": {price:150,img:"https://i.postimg.cc/vBqMLJ75/Screenshot-20260214-104858-Files-by-Google.png"},
+"Tandoori Burger": {price:90},
+"Veg Burger": {price:80}
+},
+"HOTDOG":{
+"Veg Hotdog": {price:100},
+"Non-Veg Hotdog": {price:150}
+},
+"SANDWICH":{
+"Masala Cheese Sandwich": {price:80},
+"Veg-Cheese Sandwich": {price:90},
+"Chicken Tandoori Sandwich": {price:160},
+"Chicken Masala Sandwich": {price:170}
+},
+"OTHERS":{
+"French Fries": {price:60}
+}
+};
+
+let cart=[],total=0,eta=0,lat=0,lng=0;
+
+function buildMenu(){
+let h="";
+for(let cat in menuData){
+h+=`<div class="section"><h3>${cat}</h3>`;
+for(let item in menuData[cat]){
+let it=menuData[cat][item];
+h+=`<div class="item">
+${it.img ? `<img src="${it.img}" alt="${item}">` : ``}
+<span>${item}</span>
+<span>₹${it.price}</span>
+<button onclick="addItem('${item}',${it.price})">Add</button>
+</div>`;
+}
+h+="</div>";
+}
+menu.innerHTML=h;
+}
+buildMenu();
+
+function toast(msg){
+let t=document.getElementById("toast");
+t.innerText=msg;
+t.style.display="block";
+setTimeout(()=>t.style.display="none",2000);
+}
+
+function addItem(n,p){
+let f=cart.find(i=>i.name===n);
+f?f.qty++:cart.push({name:n,price:p,qty:1});
+toast(n+" added to your cart");
+renderCart();
+}
+
+function renderCart(){
+let h="",s=0;
+cart.forEach(i=>{s+=i.price*i.qty;h+=`${i.name} x${i.qty}<br>`});
+items.innerHTML=h;
+summary.innerHTML="Items Total ₹"+s;
+}
+
+function getLocation(){
+navigator.geolocation.getCurrentPosition(pos=>{
+lat=pos.coords.latitude;
+lng=pos.coords.longitude;
+
+let d=Math.max(1,Math.ceil(calc(lat,lng,resLat,resLng)));
+let delivery=d*10;
+let itemsTotal=cart.reduce((a,b)=>a+b.price*b.qty,0);
+total=itemsTotal+delivery;
+eta=15+(d*5);
+if(total>600) eta+=5;
+
+summary.innerHTML+=`<br>Delivery ₹${delivery}<br>ETA ${eta} min<br><b>Total ₹${total}</b>`;
+document.getElementById("placeBtn").classList.remove("hidden");
+
+},()=>alert("Please allow location"));
+}
+
+function calc(a,b,c,d){
+const R=6371;
+let x=Math.sin((c-a)*Math.PI/360)**2+
+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*
+Math.sin((d-b)*Math.PI/360)**2;
+return R*(2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)));
+}
+
+function placeOrder(){
+let name=document.getElementById("custName").value;
+let phone=document.getElementById("custPhone").value;
+
+let msg=`*Spice Square Order*%0A%0A`;
+cart.forEach(i=>{msg+=`${i.name} x${i.qty} - ₹${i.price*i.qty}%0A`});
+msg+=`%0ATotal: ₹${total}%0A`;
+msg+=`Delivery Charge included%0A`;
+msg+=`Distance: ${Math.ceil(calc(lat,lng,resLat,resLng))} km%0A`;
+msg+=`Estimated Time: ${eta} min%0A`;
+msg+=`Customer: ${name} - ${phone}%0A`;
+msg+=`Payment: Cash on Delivery%0A`;
+msg+=`Location: https://www.google.com/maps?q=${lat},${lng}`;
+
+window.open(`https://wa.me/${whatsappNumber}?text=${msg}`,"_blank");
+}
+</script>
+
+</body>
+</html>
